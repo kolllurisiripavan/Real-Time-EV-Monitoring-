@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live EV Tracker with Battery Health</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
+        #map { height: 90vh; }
+        #battery { 
+            text-align: center; 
+            padding: 10px; 
+            font-size: 18px; 
+            background: #222; 
+            color: white; 
+        }
+    </style>
+</head>
+<body>
+
+    <h2 style="text-align:center;">🔋 Live EV Tracker 🚗</h2>
+    <div id="battery">Battery Health: <span id="battery-status">100%</span></div>
+    <div id="map"></div>
+
+    <script>
+        // Initialize the map
+        var map = L.map('map').setView([0, 0], 13);
+
+        // Load OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // EV marker with popup
+        var evMarker = L.marker([0, 0]).addTo(map).bindPopup("EV Location").openPopup();
+
+        // Charging Stations (Static locations)
+        var chargingStations = [
+            { lat: 37.7749, lon: -122.4194, name: "SF Charging Hub" },  // Example: San Francisco
+            { lat: 40.7128, lon: -74.0060, name: "NYC Fast Charge" },   // Example: New York
+            { lat: 34.0522, lon: -118.2437, name: "LA Supercharger" }   // Example: Los Angeles
+        ];
+
+        // Add Charging Stations to Map
+        chargingStations.forEach(station => {
+            L.marker([station.lat, station.lon])
+                .addTo(map)
+                .bindPopup(`<b>${station.name}</b><br>Available`);
+        });
+
+        // Function to update location
+        function updateLocation(position) {
+            var lat = position.coords.latitude;
+            var lon = position.coords.longitude;
+
+            // Move marker & update view
+            evMarker.setLatLng([lat, lon]);
+            map.setView([lat, lon], 13);
+        }
+
+        // Handle errors
+        function handleError(error) {
+            console.log("Error getting location: ", error);
+        }
+
+        // Get live location updates
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(updateLocation, handleError, {
+                enableHighAccuracy: true
+            });
+        } else {
+            alert("Geolocation is not supported by your browser.");
+        }
+
+        // Simulate Battery Health Updates
+        function updateBattery() {
+            let batteryLevel = Math.floor(Math.random() * (100 - 20 + 1)) + 20; // Random battery %
+            document.getElementById("battery-status").innerText = batteryLevel + "%";
+
+            // Change color based on battery level
+            if (batteryLevel > 50) {
+                document.getElementById("battery-status").style.color = "lime";
+            } else if (batteryLevel > 20) {
+                document.getElementById("battery-status").style.color = "orange";
+            } else {
+                document.getElementById("battery-status").style.color = "red";
+            }
+        }
+
+        setInterval(updateBattery, 10000); // Update battery every 10 seconds
+    </script>
+
+</body>
+</html>
